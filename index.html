@@ -37,6 +37,11 @@ Belanja mudah harga bersahabat
 <button onclick="halaman('jual')">Penjualan</button>
 <button onclick="halaman('riwayat')">Riwayat</button>
   <button onclick="halaman('laporan')">Laporan Bulanan</button>
+<button onclick="backupData()">Backup Data</button>
+<label class="btn">
+Pulihkan Data
+<input type="file" accept=".json" onchange="pulihkanData(this.files[0])" style="display:none">
+</label>
 </nav>
 
 <main id="isi"></main>
