@@ -88,7 +88,9 @@ function halaman(n){
 let isi=document.getElementById("isi");
 
 if(n==="dashboard"){
-let total=db.transaksi.reduce((s,t)=>s+t.jumlah,0);
+let total=db.transaksi
+.filter(t=>t.jenis==="Penjualan")
+.reduce((s,t)=>s+t.jumlah,0);
 let omzet=db.transaksi.reduce((s,t)=>s+t.jumlah*t.harga,0);
 let untung=db.transaksi.reduce((s,t)=>s+t.untung,0);
 let urut=[...db.barang].sort((a,b)=>b.terjual-a.terjual);
