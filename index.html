@@ -113,6 +113,14 @@ ${urut.map(b=>`<div class="item"><b>${b.nama}</b><br>
 Terjual: ${b.terjual} | Stok: ${stok(b)}<br>
 ${b.terjual===0?'⚠️ Belum pernah terjual':b.terjual===urut[0].terjual?'🏆 Produk terlaris':'Penjualan tercatat'}
 </div>`).join("")}
+
+<h3>📊 Grafik Penjualan Produk</h3>
+${urut.map(b=>`
+<p><b>${b.nama}</b> (${b.terjual} terjual)</p>
+<div style="background:#eee;border-radius:10px;height:18px;margin-bottom:12px;">
+<div style="background:#2196F3;width:${urut[0].terjual>0?(b.terjual/urut[0].terjual)*100:0}%;height:18px;border-radius:10px;"></div>
+</div>
+`).join("")}
 `:"Belum ada barang."}
 </div>`;
 }
