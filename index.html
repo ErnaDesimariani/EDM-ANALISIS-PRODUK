@@ -119,6 +119,7 @@ isi.innerHTML=`
 <button onclick="tambahBarang()">Simpan Barang</button></div>
 <div class="card"><h3>Daftar Barang</h3>
 ${db.barang.map((b,i)=>`<div class="item"><b>${b.nama}</b><br>Stok: ${stok(b)} | Terjual: ${b.terjual}
+<br><b>${stok(b)===0?'🔴 STOK HABIS':stok(b)<=3?'🟠 STOK HAMPIR HABIS':'🟢 STOK AMAN'}</b>
 <br><button onclick="editBarang(${i})">Edit</button>
 <button class="danger" onclick="hapusBarang(${i})">Hapus</button></div>`).join("")||"Belum ada barang."}
 </div>`;
