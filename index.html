@@ -175,11 +175,20 @@ isi.innerHTML=`
 if(n==="riwayat"){
 isi.innerHTML=`
 <div class="card"><h3>Riwayat Transaksi</h3>
-${[...db.transaksi].reverse().map(t=>`<div class="item"><b>${t.nama}</b><br>
+${[...db.transaksi].reverse().map(t=>`
+<div class="item">
+<b>${t.nama}</b><br>
 ${new Date(t.tanggal).toLocaleString("id-ID")}<br>
+Jenis: ${t.jenis}<br>
 Jumlah: ${t.jumlah}<br>
+${t.jenis==="Stok masuk"?`
+Modal per barang: ${rupiah(t.modal)}<br>
+Total pembelian: ${rupiah(t.modal*t.jumlah)}
+`:`
+Harga jual: ${rupiah(t.harga)}<br>
 Omzet: ${rupiah(t.harga*t.jumlah)}<br>
 Keuntungan: ${rupiah(t.untung)}
+`}
 </div>`).join("")||"Belum ada transaksi."}
 </div>`;
 }if(n==="laporan"){
