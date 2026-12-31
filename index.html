@@ -6,100 +6,173 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EDM Store Analisis</title>
 <style>
-body{font-family:Arial;background:#f3f5f8;margin:0;padding:18px;color:#222}
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#f1f4f8;margin:0;padding:15px;color:#222}
 header{background:#174b83;color:white;padding:22px;border-radius:14px}
-.card{background:white;padding:16px;border-radius:12px;margin-top:14px}
-input,button{width:100%;padding:12px;margin-top:9px;box-sizing:border-box;border-radius:8px;border:1px solid #ddd}
-button{background:#174b83;color:white;border:0;font-weight:bold}
-h2{font-size:18px}
+header h2{margin:0 0 7px}
+nav{display:flex;gap:7px;overflow-x:auto;margin:15px 0}
+nav button{min-width:max-content;width:auto;margin:0;padding:11px}
+.card{background:white;padding:16px;border-radius:12px;margin-bottom:13px}
+h3{margin-top:0;color:#174b83}
+input,select{width:100%;padding:12px;margin:6px 0 12px;border:1px solid #ddd;border-radius:8px;background:white}
+button{background:#174b83;color:white;border:0;padding:12px;border-radius:8px;font-weight:bold;cursor:pointer}
+.danger{background:#b52b36}
+.small{font-size:13px;color:#666}
+.stat{font-size:23px;font-weight:bold;color:#174b83}
+.item{padding:10px 0;border-bottom:1px solid #eee}
+.item button{width:auto;padding:7px;margin-top:5px}
 </style>
 </head>
 <body>
 <header>
 <h2>EDM STORE ANALISIS</h2>
 Belanja mudah harga bersahabat
+<p class="small" style="color:white">Manajemen stok dan penjualan</p>
 </header>
 
-<div class="card">
-<h2>Tambah Barang</h2>
-<input id="nama" placeholder="Nama barang">
-<input id="modal" type="number" placeholder="Harga modal">
-<input id="jual" type="number" placeholder="Harga jual">
-<button onclick="tambah()">Simpan Barang</button>
-</div>
+<nav>
+<button onclick="halaman('dashboard')">Dashboard</button>
+<button onclick="halaman('barang')">Barang</button>
+<button onclick="halaman('restock')">Stok Masuk</button>
+<button onclick="halaman('jual')">Penjualan</button>
+<button onclick="halaman('riwayat')">Riwayat</button>
+</nav>
 
-<div class="card">
-<h2>Catat Penjualan</h2>
-<select id="produk"></select>
-<input id="jumlah" type="number" placeholder="Jumlah terjual">
-<button onclick="jual()">Catat Penjualan</button>
-</div>
-
-<div class="card">
-<h2>Ringkasan Penjualan</h2>
-<p>Total barang terjual: <b id="total">0</b></p>
-<p>Total keuntungan: <b id="untung">Rp0</b></p>
-</div>
-
-<div class="card">
-<h2>Analisis Produk</h2>
-<div id="analisis">Belum ada penjualan.</div>
-</div>
-
-<div class="card">
-<h2>Daftar Barang</h2>
-<div id="daftar"></div>
-</div>
+<main id="isi"></main>
 
 <script>
-let barang=JSON.parse(localStorage.getItem("edm_barang")||"[]");
-let penjualan=JSON.parse(localStorage.getItem("edm_jual")||"[]");
+const KEY="edm_analisis_v2";
+let db=JSON.parse(localStorage.getItem(KEY)||'{"barang":[],"transaksi":[]}');
 
 function simpan(){
-localStorage.setItem("edm_barang",JSON.stringify(barang));
-localStorage.setItem("edm_jual",JSON.stringify(penjualan));
-tampil();
+localStorage.setItem(KEY,JSON.stringify(db));
 }
 
-function tambah(){
+function rupiah(n){
+return "Rp"+Number(n||0).toLocaleString("id-ID");
+}
+
+function halaman(n){
+let isi=document.getElementById("isi");
+
+if(n==="dashboard"){
+let total=db.transaksi.reduce((s,t)=>s+t.jumlah,0);
+let omzet=db.transaksi.reduce((s,t)=>s+t.jumlah*t.harga,0);
+let untung=db.transaksi.reduce((s,t)=>s+t.untung,0);
+let urut=[...db.barang].sort((a,b)=>b.terjual-a.terjual);
+isi.innerHTML=`
+<div class="card"><h3>Ringkasan Penjualan</h3>
+<p>Total barang terjual</p><div class="stat">${total}</div>
+<p>Total omzet</p><div class="stat">${rupiah(omzet)}</div>
+<p>Keuntungan kotor</p><div class="stat">${rupiah(untung)}</div></div>
+<div class="card"><h3>Analisis Produk</h3>
+${urut.length?urut.map(b=>`<div class="item"><b>${b.nama}</b><br>Terjual: ${b.terjual} | Stok: ${stok(b)}<br>${b.terjual===0?'Belum ada penjualan':b.terjual===urut[0].terjual?'Produk terlaris':'Penjualan tercatat'}</div>`).join(""):"Belum ada barang."}
+</div>`;
+}
+
+if(n==="barang"){
+isi.innerHTML=`
+<div class="card"><h3>Tambah Barang Baru</h3>
+<input id="nama" placeholder="Nama barang">
+<button onclick="tambahBarang()">Simpan Barang</button></div>
+<div class="card"><h3>Daftar Barang</h3>
+${db.barang.map((b,i)=>`<div class="item"><b>${b.nama}</b><br>Stok: ${stok(b)} | Terjual: ${b.terjual}
+<br><button class="danger" onclick="hapusBarang(${i})">Hapus</button></div>`).join("")||"Belum ada barang."}
+</div>`;
+}
+
+if(n==="restock"){
+isi.innerHTML=`
+<div class="card"><h3>Tambah Stok / Restock</h3>
+<label>Nama barang</label>
+<select id="pilih">${db.barang.map((b,i)=>`<option value="${i}">${b.nama}</option>`).join("")}</select>
+<label>Jumlah barang masuk</label>
+<input id="jumlah" type="number" min="1" placeholder="Contoh: 10">
+<label>Harga modal per barang</label>
+<input id="modal" type="number" min="1" placeholder="Contoh: 100000">
+<button onclick="restock()">Simpan Stok Masuk</button>
+<p class="small">Setiap restock disimpan dengan harga modal masing-masing.</p>
+</div>`;
+}
+
+if(n==="jual"){
+isi.innerHTML=`
+<div class="card"><h3>Catat Penjualan</h3>
+<label>Pilih barang</label>
+<select id="pilih">${db.barang.map((b,i)=>`<option value="${i}">${b.nama} (Stok ${stok(b)})</option>`).join("")}</select>
+<label>Jumlah terjual</label>
+<input id="jumlah" type="number" min="1" placeholder="Jumlah">
+<label>Harga jual per barang</label>
+<input id="harga" type="number" min="1" placeholder="Harga jual">
+<button onclick="jual()">Simpan Penjualan</button>
+</div>`;
+}
+
+if(n==="riwayat"){
+isi.innerHTML=`
+<div class="card"><h3>Riwayat Transaksi</h3>
+${[...db.transaksi].reverse().map(t=>`<div class="item"><b>${t.nama}</b><br>
+${new Date(t.tanggal).toLocaleString("id-ID")}<br>
+Jumlah: ${t.jumlah}<br>
+Omzet: ${rupiah(t.harga*t.jumlah)}<br>
+Keuntungan: ${rupiah(t.untung)}
+</div>`).join("")||"Belum ada transaksi."}
+</div>`;
+}
+}
+
+function stok(b){
+return b.batch.reduce((s,x)=>s+x.jumlah,0);
+}
+
+function tambahBarang(){
 let nama=document.getElementById("nama").value.trim();
+if(!nama)return alert("Isi nama barang");
+if(db.barang.some(b=>b.nama.toLowerCase()===nama.toLowerCase()))return alert("Barang sudah ada");
+db.barang.push({nama,batch:[],terjual:0});
+simpan();halaman("barang");
+}
+
+function hapusBarang(i){
+if(stok(db.barang[i])>0)return alert("Stok masih tersedia. Habiskan stok terlebih dahulu.");
+if(!confirm("Hapus barang ini?"))return;
+db.barang.splice(i,1);
+simpan();halaman("barang");
+}
+
+function restock(){
+let i=Number(document.getElementById("pilih").value);
+let jumlah=Number(document.getElementById("jumlah").value);
 let modal=Number(document.getElementById("modal").value);
-let jual=Number(document.getElementById("jual").value);
-if(!nama||modal<=0||jual<=0){alert("Isi data barang dengan benar");return}
-barang.push({nama,modal,jual});
-document.getElementById("nama").value="";
-document.getElementById("modal").value="";
-document.getElementById("jual").value="";
-simpan();
+if(!db.barang[i]||jumlah<=0||modal<=0)return alert("Isi jumlah dan modal dengan benar");
+db.barang[i].batch.push({jumlah,modal});
+db.transaksi.push({jenis:"Stok masuk",nama:db.barang[i].nama,jumlah,modal,tanggal:new Date().toISOString(),harga:0,untung:0});
+simpan();alert("Stok berhasil ditambahkan!");halaman("restock");
 }
 
 function jual(){
-let i=Number(document.getElementById("produk").value);
+let i=Number(document.getElementById("pilih").value);
 let jumlah=Number(document.getElementById("jumlah").value);
-if(!barang[i]||jumlah<=0){alert("Pilih barang dan isi jumlah");return}
-penjualan.push({i,jumlah,tanggal:new Date().toISOString()});
-document.getElementById("jumlah").value="";
-simpan();
+let harga=Number(document.getElementById("harga").value);
+let b=db.barang[i];
+if(!b||jumlah<=0||harga<=0)return alert("Isi data penjualan dengan benar");
+if(jumlah>stok(b))return alert("Stok tidak mencukupi!");
+let sisa=jumlah,modalTotal=0;
+for(let batch of b.batch){
+let ambil=Math.min(batch.jumlah,sisa);
+batch.jumlah-=ambil;
+modalTotal+=ambil*batch.modal;
+sisa-=ambil;
+if(sisa===0)break;
+}
+b.batch=b.batch.filter(x=>x.jumlah>0);
+b.terjual+=jumlah;
+let untung=(harga*jumlah)-modalTotal;
+db.transaksi.push({jenis:"Penjualan",nama:b.nama,jumlah,harga,modal:modalTotal,untung,tanggal:new Date().toISOString()});
+simpan();alert("Penjualan tersimpan!\nKeuntungan: "+rupiah(untung));halaman("jual");
 }
 
-function tampil(){
-let total=0,untung=0;
-let data=barang.map((b,i)=>({...b,i,terjual:0}));
-penjualan.forEach(p=>{
-if(data[p.i]){
-data[p.i].terjual+=p.jumlah;
-total+=p.jumlah;
-untung+=(data[p.i].jual-data[p.i].modal)*p.jumlah;
-}
-});
-document.getElementById("total").textContent=total;
-document.getElementById("untung").textContent="Rp"+untung.toLocaleString("id-ID");
-document.getElementById("produk").innerHTML=barang.map((b,i)=>`<option value="${i}">${b.nama}</option>`).join("");
-document.getElementById("daftar").innerHTML=data.map(b=>`<p>${b.nama} — Modal Rp${b.modal.toLocaleString("id-ID")} — Jual Rp${b.jual.toLocaleString("id-ID")}</p>`).join("");
-let urut=[...data].sort((a,b)=>b.terjual-a.terjual);
-document.getElementById("analisis").innerHTML=urut.length?urut.map(b=>`<p>${b.nama}: ${b.terjual} terjual</p>`).join(""):"Belum ada penjualan.";
-}
-tampil();
+halaman("dashboard");
 </script>
 </body>
 </html>
