@@ -94,7 +94,9 @@ let total=db.transaksi
 let omzet=db.transaksi
 .filter(t=>t.jenis==="Penjualan")
 .reduce((s,t)=>s+t.jumlah*t.harga,0);
-let untung=db.transaksi.reduce((s,t)=>s+t.untung,0);
+let untung=db.transaksi
+.filter(t=>t.jenis==="Penjualan")
+.reduce((s,t)=>s+t.untung,0);
 let urut=[...db.barang].sort((a,b)=>b.terjual-a.terjual);
 isi.innerHTML=`
 <div class="card"><h3>Ringkasan Penjualan</h3>
