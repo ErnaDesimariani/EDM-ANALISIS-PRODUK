@@ -48,6 +48,32 @@ let db=JSON.parse(localStorage.getItem(KEY)||'{"barang":[],"transaksi":[]}');
 function simpan(){
 localStorage.setItem(KEY,JSON.stringify(db));
 }
+function backupData(){
+ const data=JSON.stringify(db,null,2);
+ const file=new Blob([data],{type:"application/json"});
+ const url=URL.createObjectURL(file);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download="Backup_EDM_Store.json";
+ a.click();
+ URL.revokeObjectURL(url);
+}
+
+function pulihkanData(file){
+ const reader=new FileReader();
+ reader.onload=function(e){
+  try{
+   const data=JSON.parse(e.target.result);
+   if(!data.barang||!data.transaksi) throw new Error();
+   db=data;
+   localStorage.setItem(KEY,JSON.stringify(db));
+   location.reload();
+  }catch(err){
+   alert("File backup tidak valid.");
+  }
+ };
+ reader.readAsText(file);
+}
 
 function rupiah(n){
 return "Rp"+Number(n||0).toLocaleString("id-ID");
