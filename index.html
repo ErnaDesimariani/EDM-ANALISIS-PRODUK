@@ -119,7 +119,8 @@ isi.innerHTML=`
 <button onclick="tambahBarang()">Simpan Barang</button></div>
 <div class="card"><h3>Daftar Barang</h3>
 ${db.barang.map((b,i)=>`<div class="item"><b>${b.nama}</b><br>Stok: ${stok(b)} | Terjual: ${b.terjual}
-<br><button class="danger" onclick="hapusBarang(${i})">Hapus</button></div>`).join("")||"Belum ada barang."}
+<br><button onclick="editBarang(${i})">Edit</button>
+<button class="danger" onclick="hapusBarang(${i})">Hapus</button></div>`).join("")||"Belum ada barang."}
 </div>`;
 }
 
@@ -200,6 +201,38 @@ if(db.barang.some(b=>b.nama.toLowerCase()===nama.toLowerCase()))return alert("Ba
 db.barang.push({nama,batch:[],terjual:0});
 simpan();halaman("barang");
 }
+  function editBarang(i){
+let b=db.barang[i];
+
+let nama=prompt("Nama barang:",b.nama);
+if(nama===null)return;
+nama=nama.trim();
+if(!nama)return alert("Nama tidak boleh kosong");
+
+if(db.barang.some((x,j)=>j!==i&&x.nama.toLowerCase()===nama.toLowerCase()))
+return alert("Nama barang sudah digunakan");
+
+let jumlah=prompt("Jumlah stok sekarang:",stok(b));
+if(jumlah===null)return;
+jumlah=Number(jumlah);
+if(!Number.isInteger(jumlah)||jumlah<0)
+return alert("Jumlah stok tidak valid");
+
+let modalLama=b.batch.length?b.batch[0].modal:0;
+let modal=prompt("Modal per barang untuk stok tersisa:",modalLama);
+if(modal===null)return;
+modal=Number(modal);
+
+if(jumlah>0&&modal<=0)
+return alert("Modal harus lebih dari 0");
+
+b.nama=nama;
+b.batch=jumlah>0?[{jumlah,modal}]:[];
+
+simpan();
+alert("Barang berhasil diperbarui!");
+halaman("barang");
+  }
 
 function hapusBarang(i){
 if(stok(db.barang[i])>0)return alert("Stok masih tersedia. Habiskan stok terlebih dahulu.");
