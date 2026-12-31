@@ -66,10 +66,20 @@ isi.innerHTML=`
 <p>Total barang terjual</p><div class="stat">${total}</div>
 <p>Total omzet</p><div class="stat">${rupiah(omzet)}</div>
 <p>Keuntungan kotor</p><div class="stat">${rupiah(untung)}</div></div>
+
 <div class="card"><h3>Analisis Produk</h3>
-${urut.length?urut.map(b=>`<div class="item"><b>${b.nama}</b><br>Terjual: ${b.terjual} | Stok: ${stok(b)}<br>${b.terjual===0?'Belum ada penjualan':b.terjual===urut[0].terjual?'Produk terlaris':'Penjualan tercatat'}</div>`).join(""):"Belum ada barang."}
+${urut.length?`
+<p>🏆 <b>Produk Paling Laris:</b> ${urut[0].terjual>0?urut[0].nama:"Belum ada"}</p>
+<p>📉 <b>Produk Paling Sedikit Terjual:</b> ${urut.some(b=>b.terjual>0)?[...urut].filter(b=>b.terjual>0).sort((a,b)=>a.terjual-b.terjual)[0].nama:"Belum ada"}</p>
+<hr>
+${urut.map(b=>`<div class="item"><b>${b.nama}</b><br>
+Terjual: ${b.terjual} | Stok: ${stok(b)}<br>
+${b.terjual===0?'⚠️ Belum pernah terjual':b.terjual===urut[0].terjual?'🏆 Produk terlaris':'Penjualan tercatat'}
+</div>`).join("")}
+`:"Belum ada barang."}
 </div>`;
 }
+
 
 if(n==="barang"){
 isi.innerHTML=`
