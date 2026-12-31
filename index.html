@@ -1,0 +1,105 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EDM Store Analisis</title>
+<style>
+body{font-family:Arial;background:#f3f5f8;margin:0;padding:18px;color:#222}
+header{background:#174b83;color:white;padding:22px;border-radius:14px}
+.card{background:white;padding:16px;border-radius:12px;margin-top:14px}
+input,button{width:100%;padding:12px;margin-top:9px;box-sizing:border-box;border-radius:8px;border:1px solid #ddd}
+button{background:#174b83;color:white;border:0;font-weight:bold}
+h2{font-size:18px}
+</style>
+</head>
+<body>
+<header>
+<h2>EDM STORE ANALISIS</h2>
+Belanja mudah harga bersahabat
+</header>
+
+<div class="card">
+<h2>Tambah Barang</h2>
+<input id="nama" placeholder="Nama barang">
+<input id="modal" type="number" placeholder="Harga modal">
+<input id="jual" type="number" placeholder="Harga jual">
+<button onclick="tambah()">Simpan Barang</button>
+</div>
+
+<div class="card">
+<h2>Catat Penjualan</h2>
+<select id="produk"></select>
+<input id="jumlah" type="number" placeholder="Jumlah terjual">
+<button onclick="jual()">Catat Penjualan</button>
+</div>
+
+<div class="card">
+<h2>Ringkasan Penjualan</h2>
+<p>Total barang terjual: <b id="total">0</b></p>
+<p>Total keuntungan: <b id="untung">Rp0</b></p>
+</div>
+
+<div class="card">
+<h2>Analisis Produk</h2>
+<div id="analisis">Belum ada penjualan.</div>
+</div>
+
+<div class="card">
+<h2>Daftar Barang</h2>
+<div id="daftar"></div>
+</div>
+
+<script>
+let barang=JSON.parse(localStorage.getItem("edm_barang")||"[]");
+let penjualan=JSON.parse(localStorage.getItem("edm_jual")||"[]");
+
+function simpan(){
+localStorage.setItem("edm_barang",JSON.stringify(barang));
+localStorage.setItem("edm_jual",JSON.stringify(penjualan));
+tampil();
+}
+
+function tambah(){
+let nama=document.getElementById("nama").value.trim();
+let modal=Number(document.getElementById("modal").value);
+let jual=Number(document.getElementById("jual").value);
+if(!nama||modal<=0||jual<=0){alert("Isi data barang dengan benar");return}
+barang.push({nama,modal,jual});
+document.getElementById("nama").value="";
+document.getElementById("modal").value="";
+document.getElementById("jual").value="";
+simpan();
+}
+
+function jual(){
+let i=Number(document.getElementById("produk").value);
+let jumlah=Number(document.getElementById("jumlah").value);
+if(!barang[i]||jumlah<=0){alert("Pilih barang dan isi jumlah");return}
+penjualan.push({i,jumlah,tanggal:new Date().toISOString()});
+document.getElementById("jumlah").value="";
+simpan();
+}
+
+function tampil(){
+let total=0,untung=0;
+let data=barang.map((b,i)=>({...b,i,terjual:0}));
+penjualan.forEach(p=>{
+if(data[p.i]){
+data[p.i].terjual+=p.jumlah;
+total+=p.jumlah;
+untung+=(data[p.i].jual-data[p.i].modal)*p.jumlah;
+}
+});
+document.getElementById("total").textContent=total;
+document.getElementById("untung").textContent="Rp"+untung.toLocaleString("id-ID");
+document.getElementById("produk").innerHTML=barang.map((b,i)=>`<option value="${i}">${b.nama}</option>`).join("");
+document.getElementById("daftar").innerHTML=data.map(b=>`<p>${b.nama} — Modal Rp${b.modal.toLocaleString("id-ID")} — Jual Rp${b.jual.toLocaleString("id-ID")}</p>`).join("");
+let urut=[...data].sort((a,b)=>b.terjual-a.terjual);
+document.getElementById("analisis").innerHTML=urut.length?urut.map(b=>`<p>${b.nama}: ${b.terjual} terjual</p>`).join(""):"Belum ada penjualan.";
+}
+tampil();
+</script>
+</body>
+</html>
