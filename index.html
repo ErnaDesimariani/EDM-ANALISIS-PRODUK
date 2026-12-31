@@ -4,6 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="./manifest.json">
 <title>EDM Store Analisis</title>
 <style>
 *{box-sizing:border-box}
@@ -305,5 +306,12 @@ simpan();alert("Penjualan tersimpan!\nKeuntungan: "+rupiah(untung));halaman("jua
 
 halaman("dashboard");
 </script>
+  <script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js");
+  });
+}
+  </script>
 </body>
 </html>
