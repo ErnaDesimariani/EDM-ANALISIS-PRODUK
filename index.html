@@ -202,32 +202,7 @@ Keuntungan: ${rupiah(t.untung)}
 </div>`).join("")||"Belum ada transaksi."}
 </div>`;
 }if(n==="laporan"){
-let bulan=new Date().toISOString().slice(0,7);
-let data=db.transaksi.filter(t=>
-t.jenis==="Penjualan" && t.tanggal.slice(0,7)===bulan
-);
-let omzet=data.reduce((s,t)=>s+t.harga*t.jumlah,0);
-let modal=data.reduce((s,t)=>s+t.modal,0);
-let untung=data.reduce((s,t)=>s+t.untung,0);
-let produk={};
-data.forEach(t=>{
-produk[t.nama]=(produk[t.nama]||0)+t.jumlah;
-});
-let urut=Object.entries(produk).sort((a,b)=>b[1]-a[1]);
-isi.innerHTML=`
-<div class="card">
-<h3>Laporan Bulanan</h3>
-<input type="month" id="bulan" value="${bulan}" onchange="laporanPilih(this.value)">
-<p>Total transaksi: ${data.length}</p>
-<p>Total omzet: <b>${rupiah(omzet)}</b></p>
-<p>Total modal: <b>${rupiah(modal)}</b></p>
-<p>Keuntungan: <b>${rupiah(untung)}</b></p>
-</div>
-<div class="card">
-<h3>Analisis Produk</h3>
-${urut.map(x=>`<p>${x[0]}: ${x[1]} terjual</p>`).join("")||"Belum ada penjualan bulan ini."}
-</div>`;
-}
+laporanPilih(new Date().toISOString().slice(0,7));
 }
 
 function stok(b){
@@ -341,6 +316,47 @@ db.transaksi.push({jenis:"Penjualan",nama:b.nama,jumlah,harga,modal:modalTotal,u
 simpan();alert("Penjualan tersimpan!\nKeuntungan: "+rupiah(untung));halaman("jual");
 }
 
+function laporanPilih(bulan){
+let data=db.transaksi.filter(t=>
+t.jenis==="Penjualan" && t.tanggal.slice(0,7)===bulan
+);
+
+let reject=db.transaksi.filter(t=>
+t.jenis==="Stok masuk" && t.tanggal.slice(0,7)===bulan
+);
+
+let omzet=data.reduce((s,t)=>s+t.harga*t.jumlah,0);
+let modal=data.reduce((s,t)=>s+t.modal,0);
+let untung=data.reduce((s,t)=>s+t.untung,0);
+let jumlahReject=reject.reduce((s,t)=>s+(t.reject||0),0);
+let rugiReject=reject.reduce((s,t)=>s+(t.reject||0)*t.modal,0);
+
+let produk={};
+data.forEach(t=>{
+produk[t.nama]=(produk[t.nama]||0)+t.jumlah;
+});
+let urut=Object.entries(produk).sort((a,b)=>b[1]-a[1]);
+
+document.getElementById("isi").innerHTML=`
+<div class="card">
+<h3>Laporan Bulanan</h3>
+<input type="month" id="bulan" value="${bulan}" onchange="laporanPilih(this.value)">
+<p>Total transaksi: ${data.length}</p>
+<p>Total omzet: <b>${rupiah(omzet)}</b></p>
+<p>Total modal: <b>${rupiah(modal)}</b></p>
+<p>Keuntungan: <b>${rupiah(untung)}</b></p>
+</div>
+<div class="card">
+<h3>Barang Reject</h3>
+<p>Jumlah reject: <b>${jumlahReject} pcs</b></p>
+<p>Kerugian reject: <b>${rupiah(rugiReject)}</b></p>
+</div>
+<div class="card">
+<h3>Analisis Produk</h3>
+${urut.map(x=>`<p>${x[0]}: ${x[1]} terjual</p>`).join("")||"Belum ada penjualan bulan ini."}
+</div>`;
+                               }
+  
 halaman("dashboard");
 </script>
   <script>
