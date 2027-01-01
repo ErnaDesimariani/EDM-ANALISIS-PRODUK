@@ -146,19 +146,25 @@ ${db.barang.map((b,i)=>`<div class="item barang-row" data-nama="${b.nama.toLower
 }
   
 
+
 if(n==="restock"){
 isi.innerHTML=`
 <div class="card"><h3>Tambah Stok / Restock</h3>
 <label>Nama barang</label>
 <select id="pilih">${db.barang.map((b,i)=>`<option value="${i}">${b.nama}</option>`).join("")}</select>
-<label>Jumlah barang masuk</label>
-<input id="jumlah" type="number" min="1" placeholder="Contoh: 10">
+<label>Jumlah barang datang</label>
+<input id="jumlah" type="number" min="1" placeholder="Contoh: 20">
 <label>Harga modal per barang</label>
 <input id="modal" type="number" min="1" placeholder="Contoh: 100000">
+<label>Jumlah barang reject</label>
+<input id="reject" type="number" min="0" value="0" placeholder="Contoh: 3">
+<label>Alasan reject</label>
+<input id="alasanReject" type="text" placeholder="Contoh: Pecah, penyok, mati">
 <button onclick="restock()">Simpan Stok Masuk</button>
-<p class="small">Setiap restock disimpan dengan harga modal masing-masing.</p>
+<p class="small">Stok layak jual dihitung otomatis setelah dikurangi barang reject.</p>
 </div>`;
 }
+  
 
 if(n==="jual"){
 isi.innerHTML=`
@@ -186,6 +192,8 @@ ${t.jenis==="Stok masuk"?`
 Modal per barang: ${rupiah(t.modal)}<br>
 Total pembelian: ${rupiah(t.modal*t.jumlah)}
 `:`
+Jumlah reject: ${t.reject||0} pcs<br>
+Alasan reject: ${t.alasanReject||"-"}
 Harga jual: ${rupiah(t.harga)}<br>
 Omzet: ${rupiah(t.harga*t.jumlah)}<br>
 Keuntungan: ${rupiah(t.untung)}
@@ -272,15 +280,43 @@ db.barang.splice(i,1);
 simpan();halaman("barang");
 }
 
+
 function restock(){
 let i=Number(document.getElementById("pilih").value);
 let jumlah=Number(document.getElementById("jumlah").value);
 let modal=Number(document.getElementById("modal").value);
-if(!db.barang[i]||jumlah<=0||modal<=0)return alert("Isi jumlah dan modal dengan benar");
-db.barang[i].batch.push({jumlah,modal});
-db.transaksi.push({jenis:"Stok masuk",nama:db.barang[i].nama,jumlah,modal,tanggal:new Date().toISOString(),harga:0,untung:0});
-simpan();alert("Stok berhasil ditambahkan!");halaman("restock");
+let reject=Number(document.getElementById("reject").value)||0;
+let alasan=document.getElementById("alasanReject").value.trim();
+
+if(!db.barang[i]||jumlah<=0||modal<=0||reject<0||reject>jumlah)
+return alert("Periksa jumlah barang dan modal.");
+
+if(reject>0&&!alasan)
+return alert("Isi alasan barang reject.");
+
+let layak=jumlah-reject;
+
+if(layak>0){
+db.barang[i].batch.push({jumlah:layak,modal:modal});
 }
+
+db.transaksi.push({
+jenis:"Stok masuk",
+nama:db.barang[i].nama,
+jumlah:jumlah,
+modal:modal,
+reject:reject,
+alasanReject:alasan,
+tanggal:new Date().toISOString(),
+harga:0,
+untung:0
+});
+
+simpan();
+alert("Stok berhasil dicatat! Barang layak jual: "+layak+" pcs. Reject: "+reject+" pcs.");
+halaman("restock");
+}
+  
 
 function jual(){
 let i=Number(document.getElementById("pilih").value);
