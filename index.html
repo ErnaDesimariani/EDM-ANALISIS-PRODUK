@@ -194,6 +194,7 @@ Total pembelian: ${rupiah(t.modal*t.jumlah)}
 `:`
 Jumlah reject: ${t.reject||0} pcs<br>
 Alasan reject: ${t.alasanReject||"-"}
+<br>Kerugian reject: ${rupiah((t.reject||0)*t.modal)}
 Harga jual: ${rupiah(t.harga)}<br>
 Omzet: ${rupiah(t.harga*t.jumlah)}<br>
 Keuntungan: ${rupiah(t.untung)}
